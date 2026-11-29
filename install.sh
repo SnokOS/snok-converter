@@ -91,21 +91,27 @@ echo "📦 Installing dependencies…"
 
 install_debian() {
     apt-get update -qq || true
+    # استخدم pkexec و polkitd بدلاً من policykit-1 (لأنها ألغيت في Debian 13)
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         python3 python3-gi python3-pil gir1.2-gtk-3.0 \
         imagemagick ffmpeg librsvg2-bin potrace poppler-utils \
         pandoc libreoffice-writer libreoffice-calc libreoffice-impress \
         libheif-examples libavif-bin webp libimage-exiftool-perl \
         python3-docx python3-odf python3-openpyxl python3-pip \
-        policykit-1 zenity wget curl || true
+        pkexec polkitd zenity wget curl || true
     
-    # Install Python packages not available in standard apt repos
-    if command -v pip3 >/dev/null 2>&1; then
-        echo "  ⏳ Installing Python packages via pip3…"
-        pip3 install --break-system-packages Pillow python-pptx pdf2docx || true
+    # تأكد من تثبيت Pillow عبر pip إذا فشل apt
+    if ! python3 -c "import PIL" 2>/dev/null; then
+        echo "  ⏳ Installing Pillow via pip3…"
+        pip3 install --break-system-packages Pillow || true
     fi
 
-    # Install svgo via npm
+    # تثبيت حزم بايثون الأخرى غير المتوفرة في apt
+    if command -v pip3 >/dev/null 2>&1; then
+        pip3 install --break-system-packages python-pptx pdf2docx || true
+    fi
+
+    # تثبيت svgo عبر npm
     if ! command -v svgo >/dev/null 2>&1; then
         echo "  ⏳ Installing svgo via npm…"
         apt-get install -y nodejs npm >/dev/null 2>&1 || true
@@ -120,6 +126,9 @@ install_arch() {
         libreoffice-fresh libheif libavif libwebp perl-image-exiftool \
         python-docx python-odf python-pptx python-openpyxl \
         polkit zenity wget curl nodejs npm || true
+    if ! python3 -c "import PIL" 2>/dev/null; then
+        pip3 install --break-system-packages Pillow || true
+    fi
     command -v svgo >/dev/null 2>&1 || \
         npm install -g svgo >/dev/null 2>&1 || \
         echo "  ⚠️  svgo not available"
@@ -133,6 +142,9 @@ install_redhat() {
         libheif libavif-tools libwebp-tools perl-Image-ExifTool \
         python3-docx python3-odfpy python3-pptx python3-openpyxl \
         polkit zenity wget curl nodejs npm || true
+    if ! python3 -c "import PIL" 2>/dev/null; then
+        pip3 install --break-system-packages Pillow || true
+    fi
     command -v svgo >/dev/null 2>&1 || \
         npm install -g svgo >/dev/null 2>&1 || true
 }
@@ -145,6 +157,9 @@ install_suse() {
         libheif-tools libavif-tools libwebp-tools perl-Image-ExifTool \
         python3-docx python3-odfpy python3-pptx python3-openpyxl \
         polkit zenity wget curl nodejs npm || true
+    if ! python3 -c "import PIL" 2>/dev/null; then
+        pip3 install --break-system-packages Pillow || true
+    fi
     command -v svgo >/dev/null 2>&1 || \
         npm install -g svgo >/dev/null 2>&1 || true
 }
@@ -264,7 +279,7 @@ chmod 0644 /usr/share/applications/snok-converter.desktop
 update-desktop-database /usr/share/applications 2>/dev/null || true
 update-mime-database /usr/share/mime 2>/dev/null || true
 
-# ---------- User config + Thunar custom actions (Direct XML write) ----------
+# ---------- User config + Thunar custom actions ----------
 REAL_USER="${SUDO_USER:-}"
 if [[ -n "$REAL_USER" && "$REAL_USER" != "root" ]]; then
     REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
@@ -279,7 +294,7 @@ if [[ -n "$REAL_USER" && "$REAL_USER" != "root" ]]; then
             echo "  ✓ config.json copied to $REAL_USER"
         fi
 
-        # --- DIRECTLY WRITE uca.xml (Reliable method) ---
+        # --- DIRECTLY WRITE uca.xml ---
         echo "🔗 Adding Thunar custom actions for $REAL_USER…"
         THUNAR_DIR="$REAL_HOME/.config/Thunar"
         mkdir -p "$THUNAR_DIR"
@@ -287,12 +302,10 @@ if [[ -n "$REAL_USER" && "$REAL_USER" != "root" ]]; then
         
         UCA_FILE="$THUNAR_DIR/uca.xml"
         
-        # Create a backup if file exists
         if [[ -f "$UCA_FILE" ]]; then
             cp "$UCA_FILE" "${UCA_FILE}.bak"
         fi
 
-        # Generate the uca.xml content with BOTH Snok-Converter and Open as Root
         cat > "$UCA_FILE" <<'XMLEOF'
 <?xml encoding="UTF-8" version="1.0"?>
 <actions>
