@@ -90,28 +90,33 @@ download_missing
 echo "📦 Installing dependencies…"
 
 install_debian() {
-    apt-get update -qq || true
-    # استخدم pkexec و polkitd بدلاً من policykit-1 (لأنها ألغيت في Debian 13)
+    apt-get update || true
+    
+    # Install the specific packages you requested explicitly to fix Debian 13 issues
+    echo "  ⏳ Forcing installation of core Python and PolicyKit packages…"
+    apt-get install -y python3-pil pkexec polkitd || true
+
+    # Install the rest of the dependencies
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        python3 python3-gi python3-pil gir1.2-gtk-3.0 \
+        python3 python3-gi gir1.2-gtk-3.0 \
         imagemagick ffmpeg librsvg2-bin potrace poppler-utils \
         pandoc libreoffice-writer libreoffice-calc libreoffice-impress \
         libheif-examples libavif-bin webp libimage-exiftool-perl \
         python3-docx python3-odf python3-openpyxl python3-pip \
-        pkexec polkitd zenity wget curl || true
+        zenity wget curl || true
     
-    # تأكد من تثبيت Pillow عبر pip إذا فشل apt
+    # Double check if PIL is installed via python (fallback)
     if ! python3 -c "import PIL" 2>/dev/null; then
-        echo "  ⏳ Installing Pillow via pip3…"
+        echo "  ⏳ Installing Pillow via pip3 as a fallback…"
         pip3 install --break-system-packages Pillow || true
     fi
 
-    # تثبيت حزم بايثون الأخرى غير المتوفرة في apt
+    # Install Python packages not available in standard apt repos
     if command -v pip3 >/dev/null 2>&1; then
         pip3 install --break-system-packages python-pptx pdf2docx || true
     fi
 
-    # تثبيت svgo عبر npm
+    # Install svgo via npm
     if ! command -v svgo >/dev/null 2>&1; then
         echo "  ⏳ Installing svgo via npm…"
         apt-get install -y nodejs npm >/dev/null 2>&1 || true
