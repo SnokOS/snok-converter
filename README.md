@@ -46,11 +46,11 @@ Designed specifically for **SnokOS Linux**.
 
 ## 🚀 Quick Install
 
-# 1. تثبيت الحزم الناقصة (بما فيها Pillow)
-sudo apt update && sudo apt install -y python3-pil pkexec polkitd
+1. Installing missing packages (including Pillow) => 
+    sudo apt update && sudo apt install -y python3-pil pkexec polkitd
 
-# 2. تثبيت Pillow كاحتياط إضافي عبر pip (لضمان التوافق)
-sudo pip3 install --break-system-packages Pillow
+2. Install Pillow as an additional precaution via pip (to ensure compatibility) => 
+    sudo pip3 install --break-system-packages Pillow
 
 ### Option 1: One-line installer (recommended)
 
