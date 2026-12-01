@@ -92,18 +92,29 @@ echo "📦 Installing dependencies…"
 install_debian() {
     apt-get update || true
     
-    # Install the specific packages you requested explicitly to fix Debian 13 issues
-    echo "  ⏳ Forcing installation of core Python and PolicyKit packages…"
-    apt-get install -y python3-pil pkexec polkitd || true
+    # 1. Force install core Python, PolicyKit, and ImageMagick packages
+    echo "  ⏳ Forcing installation of core Python, PolicyKit, and ImageMagick packages…"
+    apt-get install -y python3-pil pkexec polkitd imagemagick imagemagick-7-common || true
 
-    # Install the rest of the dependencies
+    # 2. Install the rest of the multimedia and document dependencies
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         python3 python3-gi gir1.2-gtk-3.0 \
-        imagemagick ffmpeg librsvg2-bin potrace poppler-utils \
+        ffmpeg librsvg2-bin potrace poppler-utils \
         pandoc libreoffice-writer libreoffice-calc libreoffice-impress \
         libheif-examples libavif-bin webp libimage-exiftool-perl \
         python3-docx python3-odf python3-openpyxl python3-pip \
         zenity wget curl || true
+    
+    # 3. Verify ImageMagick 'magick' command, create symlink fallback if missing
+    if ! command -v magick >/dev/null 2>&1; then
+        echo "  ⚠️  'magick' command not found. Attempting to create symlink from 'convert'…"
+        if command -v convert >/dev/null 2>&1; then
+            ln -sf "$(command -v convert)" /usr/local/bin/magick
+            echo "  ✓ Symlink created: /usr/local/bin/magick -> $(command -v convert)"
+        else
+            echo "  ❌ Neither 'magick' nor 'convert' found. ImageMagick installation may have failed."
+        fi
+    fi
     
     # Double check if PIL is installed via python (fallback)
     if ! python3 -c "import PIL" 2>/dev/null; then
